@@ -746,13 +746,24 @@
       }
 
       /* lime caution-stripe accent — factory floor marking, used above the
-         footer and once more at the entrance to Big Orders */
+         footer and once more at the entrance to Big Orders. The diagonal
+         stripes drift slowly sideways as the page scrolls (JS writes
+         --stripe-x, a fraction of the scroll distance, wrapped at one
+         stripe period so the loop is seamless); static for reduced motion. */
       .foot-accent, .caution-accent {
+        position: relative; overflow: hidden;
         height: 26px;
-        background:
-          repeating-linear-gradient(115deg, rgba(0,0,0,0.10) 0 14px, rgba(0,0,0,0) 14px 42px),
-          linear-gradient(90deg, var(--green) 0%, #c9f74d 55%, var(--green) 100%);
+        background: linear-gradient(90deg, var(--green) 0%, #c9f74d 55%, var(--green) 100%);
         border-top: 4px solid var(--black);
+      }
+      .foot-accent::before, .caution-accent::before {
+        content: ""; position: absolute; top: 0; bottom: 0; left: -60px; right: -60px;
+        background: repeating-linear-gradient(115deg, rgba(0,0,0,0.10) 0 14px, rgba(0,0,0,0) 14px 42px);
+        transform: translate3d(var(--stripe-x, 0px), 0, 0);
+        will-change: transform;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .foot-accent::before, .caution-accent::before { transform: none; }
       }
 
       .site-foot { background: var(--purple-wash); padding: 40px 0 28px; border-top: 6px solid var(--purple); }
@@ -1485,23 +1496,6 @@
       .hero-copy { transform: translate3d(0, var(--py, 0px), 0); will-change: transform; }
       .hero-badge .dot { animation: pulse 1.6s ease-in-out infinite; }
 
-      /* floating lightning bolts, drifting at their own speed */
-      .float-bolt {
-        position: absolute; z-index: 1; pointer-events: none;
-        width: clamp(44px, 6vw, 84px); height: auto;
-        filter: drop-shadow(4px 4px 0 rgba(0,0,0,0.28));
-        transform: translate3d(0, var(--py, 0px), 0) rotate(var(--rot, 12deg));
-        will-change: transform;
-      }
-      .bolt-wholesale-a { left: 4%; top: 14%; --rot: -14deg; }
-      .bolt-wholesale-b { right: 5%; bottom: 10%; --rot: 16deg; width: clamp(34px, 4.4vw, 60px); }
-      .bolt-build-a { left: 5%; bottom: 12%; --rot: 14deg; }
-      .bolt-build-b { right: 6%; top: 12%; --rot: -16deg; width: clamp(34px, 4.4vw, 60px); }
-      @media (max-width: 640px) {
-        .bolt-wholesale-a, .bolt-build-a { left: 2%; opacity: 0.85; }
-        .bolt-wholesale-b, .bolt-build-b { right: 2%; opacity: 0.85; }
-      }
-
       /* keyword strip becomes a moving marquee */
       .keyword-strip { overflow: hidden; }
       .keyword-strip .kw-track {
@@ -1585,7 +1579,6 @@
         }
         .section-bg, .photo-band img { transform: scale(1.18); }
         .hero-img, .hero-video, .mo-fig img { transform: scale(1.10); }
-        .float-bolt { transform: rotate(var(--rot, 12deg)); }
         .keyword-strip .kw-track { animation: none; width: auto; flex-wrap: wrap; justify-content: center; }
         .kw-set { flex-wrap: wrap; justify-content: center; white-space: normal; padding-right: 0; }
         .kw-dupe { display: none; }
@@ -1667,8 +1660,6 @@
 
       <!-- ================= WHOLESALE STATEMENT ================= -->
       <section class="wholesale" aria-label="Wholesale prices for everyone">
-        <svg class="float-bolt bolt-wholesale-a" data-parallax="150" viewBox="0 0 48 72" aria-hidden="true"><polygon points="30,0 6,42 20,42 14,72 42,28 27,28" fill="#ACE50E" stroke="#000000" stroke-width="3" stroke-linejoin="round"/></svg>
-        <svg class="float-bolt bolt-wholesale-b" data-parallax="120" viewBox="0 0 48 72" aria-hidden="true"><polygon points="30,0 6,42 20,42 14,72 42,28 27,28" fill="#A855F7" stroke="#000000" stroke-width="3" stroke-linejoin="round"/></svg>
         <div class="wrap">
           <h2 class="display wholesale-line">Wholesale prices,<br /><span class="hl">for everyone.</span></h2>
           <p class="wholesale-sub">No trade account. No reseller license. No games.</p>
@@ -1707,8 +1698,6 @@
 
       <!-- ================= BUILD YOUR SIGN ================= -->
       <section class="build-sec" id="packages">
-        <svg class="float-bolt bolt-build-a" data-parallax="140" viewBox="0 0 48 72" aria-hidden="true"><polygon points="30,0 6,42 20,42 14,72 42,28 27,28" fill="#6D28D9" stroke="#000000" stroke-width="3" stroke-linejoin="round"/></svg>
-        <svg class="float-bolt bolt-build-b" data-parallax="110" viewBox="0 0 48 72" aria-hidden="true"><polygon points="30,0 6,42 20,42 14,72 42,28 27,28" fill="#ffffff" stroke="#000000" stroke-width="3" stroke-linejoin="round"/></svg>
         <div class="wrap">
           <div class="build-inner">
             <h2 class="display">Build your <span class="hl">sign.</span></h2>
@@ -2448,8 +2437,7 @@
         }
 
         /* Scroll parallax: every [data-parallax] layer (hero video +
-           poster, watermark photos, photo bands, Mo, footer banner,
-           floating bolts) drifts at its own rate as its section
+           poster, watermark photos, photo bands, Mo) drifts at its own rate as its section
            crosses the viewport. The value is the total travel in px
            (negative drifts the other way, for the hero copy); JS
            writes it as --py and CSS applies the transform, with the
@@ -2460,6 +2448,12 @@
           var pxTicking = false;
           var pxUpdate = function () {
             pxTicking = false;
+            /* Caution stripes: slow sideways drift tied to scroll —
+               5% of the distance scrolled, wrapped at one stripe
+               period (42px along the 115deg axis = ~46.4px across)
+               so it loops seamlessly and never distracts. */
+            var stripeX = ((window.scrollY || window.pageYOffset || 0) * 0.05) % 46.35;
+            document.documentElement.style.setProperty("--stripe-x", stripeX.toFixed(2) + "px");
             var vh = window.innerHeight || document.documentElement.clientHeight;
             pxEls.forEach(function (el) {
               var host = el.parentElement;
