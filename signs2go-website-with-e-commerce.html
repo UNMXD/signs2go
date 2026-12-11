@@ -747,9 +747,12 @@
 
       /* lime caution-stripe accent — factory floor marking, used above the
          footer and once more at the entrance to Big Orders. The diagonal
-         stripes drift slowly sideways as the page scrolls (JS writes
-         --stripe-x, a fraction of the scroll distance, wrapped at one
-         stripe period so the loop is seamless); static for reduced motion. */
+         stripes slide sideways on their own, like a conveyor belt, at the
+         same pace and in the same direction as the keyword marquee under
+         the hero: that ticker moves one ~1,366px set in 24s (~57px/s), so
+         one stripe period (42px along the 115deg axis = 46.35px across)
+         takes 0.82s, looping seamlessly. Pure CSS, so the motion doesn't
+         depend on scroll events; static for reduced motion. */
       .foot-accent, .caution-accent {
         position: relative; overflow: hidden;
         height: 26px;
@@ -758,12 +761,16 @@
       }
       .foot-accent::before, .caution-accent::before {
         content: ""; position: absolute; top: 0; bottom: 0; left: -60px; right: -60px;
-        background: repeating-linear-gradient(115deg, rgba(0,0,0,0.10) 0 14px, rgba(0,0,0,0) 14px 42px);
-        transform: translate3d(var(--stripe-x, 0px), 0, 0);
+        background: repeating-linear-gradient(115deg, rgba(0,0,0,0.22) 0 14px, rgba(0,0,0,0) 14px 42px);
+        animation: caution-drift 0.82s linear infinite;
         will-change: transform;
       }
+      @keyframes caution-drift {
+        from { transform: translate3d(0, 0, 0); }
+        to { transform: translate3d(-46.35px, 0, 0); }
+      }
       @media (prefers-reduced-motion: reduce) {
-        .foot-accent::before, .caution-accent::before { transform: none; }
+        .foot-accent::before, .caution-accent::before { animation: none; transform: none; }
       }
 
       .site-foot { background: var(--purple-wash); padding: 40px 0 28px; border-top: 6px solid var(--purple); }
@@ -2441,12 +2448,6 @@
           var pxTicking = false;
           var pxUpdate = function () {
             pxTicking = false;
-            /* Caution stripes: slow sideways drift tied to scroll —
-               5% of the distance scrolled, wrapped at one stripe
-               period (42px along the 115deg axis = ~46.4px across)
-               so it loops seamlessly and never distracts. */
-            var stripeX = ((window.scrollY || window.pageYOffset || 0) * 0.05) % 46.35;
-            document.documentElement.style.setProperty("--stripe-x", stripeX.toFixed(2) + "px");
             var vh = window.innerHeight || document.documentElement.clientHeight;
             pxEls.forEach(function (el) {
               var host = el.parentElement;
